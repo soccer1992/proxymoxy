@@ -13,6 +13,7 @@ function run() {
         let attrOut = new URL(eleNode.getAttribute(attrType),  getUnwrapped(location.href));
         if (attrOut.origin === new URL(__PROXY_URL__).origin) return
         eleNode.setAttribute(__VARMAINNAME__ + '-orig-' + attrType, attrOut);
+        console.log(proxyWrapUrl(attrOut.toString(), getUnwrapped(location.href)))
         eleNode.setAttribute(attrType, proxyWrapUrl(attrOut.toString(), getUnwrapped(location.href)));
     }
     document.querySelectorAll("*").forEach(a => wrap(a.tagName.toLowerCase(), a));

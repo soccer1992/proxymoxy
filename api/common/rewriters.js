@@ -25,6 +25,13 @@ export function htmlWrap(html, fromOrigin){
         if (href){
             $(el).attr(attrName, proxyWrapUrl(href, fromOrigin));
             $(el).attr(`${__VARMAINNAME__}-orig-${attrName}`, href)
+        } else{
+            let type = $(el).attr('type')
+            if (el.name === 'script' && ( type === 'module' || !type || type === 'application/javascript' || type === 'text/javascript') ){
+                $(el).attr(`${__VARMAINNAME__}-orig-script`, btoa($(el).html()))
+
+                $(el).html(wrapJS($(el).html(), fromOrigin));
+            }
         }
 
     });
@@ -51,6 +58,7 @@ function walkAST(__node__, visitor, parent = null) {
     }
 }
 export function wrapJS(js, fromOrigin) {
+    if (typeof js !== 'string') return js;
     let ast;
     try {
         ast = parse(js, {
@@ -106,6 +114,14 @@ export function wrapJS(js, fromOrigin) {
                     callee: { type: "Identifier", name: `$${__VARMAINNAME__}$rewrite` },
                     arguments: [arg]
                 }));
+            } else if (
+                __node__.callee.type === "MemberExpression" &&
+                __node__.callee.property.type === "Identifier" &&
+                __node__.callee.property.name === "eval" &&
+                !__node__.optional
+            ) {
+                // Indirect eval (window.eval, globalThis.eval)
+                __node__.callee.property.name = `$${__VARMAINNAME__}$eval`;
             }
         },
         MemberExpression: rewriteMember,

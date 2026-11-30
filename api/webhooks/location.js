@@ -128,6 +128,20 @@ function run(locationVar, propertyVar, evalVar){
             configurable: false
         });
     }
+    history.pushState = new Proxy(history.pushState, {
+        apply(target, thisArg, args) {
+            if (!args[2]) return Reflect.apply(target, thisArg, args);
+            args[2] = proxyWrapUrl(args[2].toString(), locationProxy);
+            return Reflect.apply(target, thisArg, args);
+        }
+    })
+    history.replaceState = new Proxy(history.replaceState, {
+        apply(target, thisArg, args) {
+            if (!args[2]) return Reflect.apply(target, thisArg, args);
+            args[2] = proxyWrapUrl(args[2].toString(), locationProxy);
+            return Reflect.apply(target, thisArg, args);
+        }
+    })
     let originalFetch = originalWindow.fetch;
     let originalXHROpen = XMLHttpRequest.prototype.open;
 

@@ -15,12 +15,16 @@ export function proxyWrapUrl(url, fromOrigin){
         }
         let b64encoded = urlData.includes(';base64');
         let restOfData=urlData.substring(urlData.indexOf(",")+1);
+        console.log(urlData, restOfData);
         if (b64encoded) restOfData = atob(restOfData);
         let dynamicWrapped = dynamicWrap(mimeType, restOfData, fromOrigin);
         if (dynamicWrapped == null) return url;
         return 'data:' + (readMime?mimeType:'') + (b64encoded?';base64':'') + ',' + (b64encoded?btoa(dynamicWrapped):encodeURIComponent(dynamicWrapped));
     }
-    if (new URL(__PROXY_URL__).origin===new URL(url,fromOrigin).origin)return url
+    if (new URL(__PROXY_URL__).origin===new URL(url,fromOrigin).origin) {
+        // its using smth like auto added /'es
+        return __PROXY_URL__ + encodeURIComponent(new URL(new URL(url).pathname, fromOrigin).href);
+    }
     return __PROXY_URL__ + encodeURIComponent(new URL(url, fromOrigin).href);
     //if (url.startsWith('/')) {
     //    return `${PROXY_URL}${fromOrigin}${url}`;

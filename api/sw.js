@@ -9,7 +9,7 @@ self.addEventListener('install', (event) => {
 });
 function createClient() {
     return new EpoxyClient({
-        wisp: "wss://holywisp.fracit.al/",
+        wisp: "wss://lh.soccerwlefdjlbpx.dpdns.org/wisp",
     });
 }
 
@@ -47,22 +47,20 @@ self.addEventListener('fetch', (event) => {
             }
             let connectFailed = true;
             let raw;
+            let buffer = ["GET", "HEAD"].includes(event.request.method) ? null : await event.request.arrayBuffer();
             while (connectFailed) {
                 try {
-                    console.log(                        unwrapped,
-                        event.request.method,
-                        ["GET", "HEAD"].includes(event.request.method) ? null : event.request.body,
-                        [...rewrittenHeaders],
-                        event.request.signal)
+
                     raw = await client.request(
                         unwrapped,
                         event.request.method,
-                        ["GET", "HEAD"].includes(event.request.method) ? null : event.request.body,
+                        buffer?.slice(0) ?? null,
                         [...rewrittenHeaders],
                         event.request.signal
                     );
                     connectFailed = false;
                 } catch (e){
+                    console.log(e,unwrapped)
                     if (String(e).includes("MuxTaskEnded")) {
                         client = null;
                         initPromise = null;
