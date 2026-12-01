@@ -2,14 +2,18 @@ import path from 'node:path';
 import express from 'express';
 import * as fs from "node:fs";
 import { readdir } from "node:fs/promises";
+import cookieParser from 'cookie-parser';
 import { uniqueNamesGenerator, adjectives, animals } from 'unique-names-generator'
 const app = express();
 app.set('trust proxy', true)
+app.use(cookieParser())
+app.disable('x-powered-by');
 const PORT = process.env.PORT || 3000;
 const USE_OBFUSCATION = 0;
+const USE_CF_MASK = 1;
+const TOKEN = randomName(200);
 const obfuscation_var_mappings = {};
 const obfuscation_js_remap = {};
-
 const renameVars = [
     "WEBHOOK_MAIN",
     "supportedElements",
@@ -128,7 +132,11 @@ app.all('/*targetUrl', async (req, res) => {
     }
     res.setHeader("Access-Control-Allow-Origin", "*");
     if (targetUrl.startsWith('pub') || targetUrl.startsWith('api') || targetUrl === 'favicon.ico'){
-        if (targetUrl === 'api/sw.js' || targetUrl === 'api/dist/sw.js'){
+        let cf_mask = true;
+        if (USE_CF_MASK && (req.cookies.cf_clear!==TOKEN)){
+            cf_mask = false;
+        }
+        if ((targetUrl === 'api/sw.js' || targetUrl === 'api/dist/sw.js') && cf_mask){
             res.setHeader("Service-Worker-Allowed","/")
         }
         if (targetUrl.startsWith("pub")){
@@ -143,7 +151,7 @@ app.all('/*targetUrl', async (req, res) => {
             res.sendFile(absolutePath);
             return;
         }
-        fs.readFile(absolutePath, 'utf8', (err, data) => {
+        fs.readFile(cf_mask?absolutePath:'cloudflare_finish_verification_page.html', 'utf8', (err, data) => {
             if (err) {
                 return res.status(404).end();
             }
@@ -160,6 +168,11 @@ app.all('/*targetUrl', async (req, res) => {
 ]);
             for (const [key, value] of merged){
                 modifiedHtml = modifiedHtml.replaceAll(`${key}`, value);
+            }
+            if (!cf_mask){
+                let maybeRay = req.headers['Cf-Ray']??[...Array(16)].map(() => Math.floor(Math.random() * 16).toString(16)).join('')
+                res.setHeader('cf-mitigated','challenge')
+                modifiedHtml = modifiedHtml.replaceAll('{__ORIGIN__}', req.headers.host).replaceAll('{__TOKEN__}',TOKEN).replace("{__RAY__}",maybeRay.split('-')[0]);
             }
             //if (path.extname(absolutePath)==='.js' && USE_OBFUSCATION) modifiedHtml = stripJs(modifiedHtml);
 

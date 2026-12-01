@@ -36,7 +36,7 @@ export function getUnwrapped(url){
     try{
         return new URL(decodeURIComponent(new URL(url).pathname.substring(1)));
     } catch {
-        return url;
+        return new URL(url);
     }
 
 }
