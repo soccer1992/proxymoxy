@@ -10,7 +10,7 @@ app.use(cookieParser())
 app.disable('x-powered-by');
 const PORT = process.env.PORT || 3000;
 const USE_OBFUSCATION = 0;
-const USE_CF_MASK = 1;
+const USE_CF_MASK = 0;
 const TOKEN = randomName(200);
 const obfuscation_var_mappings = {};
 const obfuscation_js_remap = {};

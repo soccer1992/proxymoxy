@@ -4,7 +4,7 @@ import { generate } from 'https://cdn.jsdelivr.net/npm/@babel/generator/+esm';
 import {proxyWrapUrl} from "./shared.js";
 import {__PROXY_URL__, __VARMAINNAME__, supportedElements} from "./constants.js";
 
-export function htmlWrap(html, fromOrigin){
+export function htmlWrap(html, fromOrigin, siteInfo){
     const $ = __CHEERIO__.load(html);
 
     $(Object.keys(supportedElements).join(', ')).each((i, el) => {
@@ -36,6 +36,7 @@ export function htmlWrap(html, fromOrigin){
 
     });
     $('head').prepend($(`<script src="${__PROXY_URL__}api/dist/webhook.bundle.js" ${__VARMAINNAME__}-injected="true"></script>`));
+    $('head').prepend($(`<script ${__VARMAINNAME__}-injected="true"> window.__${__VARMAINNAME__} = JSON.parse(atob('${btoa(JSON.stringify(siteInfo))}'))</script>`));
     return $.html();
 }
 function walkAST(__node__, visitor, parent = null) {

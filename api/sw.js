@@ -1,6 +1,8 @@
 import {shouldWrap, __wrap__} from './wrap.js';
 import EpoxyClient from "@mercuryworkshop/epoxy-transport";
 import {getUnwrapped} from "./common/shared.js";
+import {indexedName} from "./common/constants.js";
+import {getCookieData, writeCookieData} from "./common/cookie.js";
 self.addEventListener('install', (event) => {
     event.waitUntil((async () => {
         await self.skipWaiting();
@@ -9,7 +11,7 @@ self.addEventListener('install', (event) => {
 });
 function createClient() {
     return new EpoxyClient({
-        wisp: "wss://lh.soccerwlefdjlbpx.dpdns.org/wisp",
+        wisp: "ws://127.0.0.1:6001/",
     });
 }
 
@@ -31,6 +33,30 @@ function ensureInit() {
 }
 let initPromise = null;
 let client = null;
+let proxyDB = indexedDB.open(indexedName, 1);
+proxyDB.onupgradeneeded = () => {
+    // nothing here lmao.
+    if (!proxyDB.result.objectStoreNames.contains("siteData")) {
+        proxyDB.result.createObjectStore("siteData");
+    }
+}
+
+self.addEventListener('message', (event) => {
+    const {type, info, domain} = event.data;
+    if (type !== 'COOKIE_UPDATE') return;
+
+    event.waitUntil((async () => {
+        // Do your work here (e.g., write once to IndexedDB / Cache)
+        await writeCookieData({hostname: domain}, proxyDB.result, info) // a little bit weird but it should work ngl
+        self.clients.matchAll({ includeUncontrolled: true, type: 'window' })
+            .then(clients => {
+                clients.forEach(client => {
+                    client.postMessage({ type, info, domain });
+                });
+            });
+    })());
+});
+
 self.addEventListener('fetch', (event) => {
     let urlObj = new URL(event.request.url);
     if (urlObj.origin !== self.location.origin) return; // HOW IS THIS POSSIBLE I DONT EVEN KNOW
@@ -39,12 +65,19 @@ self.addEventListener('fetch', (event) => {
     if (shouldWrap(urlObj)) {
         event[z]((async()=> {
             await ensureInit();
-
             let unwrapped = getUnwrapped(event.request.url);
             const rewrittenHeaders = new Headers(event.request.headers);
+            let cookieJSON = await getCookieData(unwrapped, proxyDB.result, true);
             if (rewrittenHeaders.has("Origin")) {
                 rewrittenHeaders.set("Origin", unwrapped.origin);
             }
+            if (event.request.referrer) {
+                rewrittenHeaders.set("Referer", getUnwrapped(event.request.referrer).href);
+            }
+            if (Object.keys(cookieJSON).length !== 0){
+                rewrittenHeaders.set("Cookie", Object.entries(cookieJSON).map(a => `${a[0]}=${a[1]}`).join('; '));
+            }
+
             let connectFailed = true;
             let raw;
             let buffer = ["GET", "HEAD"].includes(event.request.method) ? null : await event.request.arrayBuffer();
@@ -71,7 +104,7 @@ self.addEventListener('fetch', (event) => {
                     }
                 }
             }
-            return (__wrap__(raw, event.request))
+            return (__wrap__(raw, event.request, proxyDB.result))
         })());
     }
 });

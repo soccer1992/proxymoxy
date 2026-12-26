@@ -3,6 +3,13 @@ import {dynamicWrap} from "../wrap.js";
 import {__PROXY_URL__} from "./constants.js";
 
 
+export function returnOnSuccess(onSuccessReq) {
+    return new Promise((resolve, reject) => {
+        onSuccessReq.onsuccess = resolve;
+        onSuccessReq.onerror = reject;
+    });
+}
+
 export function proxyWrapUrl(url, fromOrigin){
     if (url.startsWith("data:")){
         let urlData = url.substring(5);
@@ -15,9 +22,8 @@ export function proxyWrapUrl(url, fromOrigin){
         }
         let b64encoded = urlData.includes(';base64');
         let restOfData=urlData.substring(urlData.indexOf(",")+1);
-        console.log(urlData, restOfData);
         if (b64encoded) restOfData = atob(restOfData);
-        let dynamicWrapped = dynamicWrap(mimeType, restOfData, fromOrigin);
+        let dynamicWrapped = dynamicWrap(mimeType, restOfData, fromOrigin, null);
         if (dynamicWrapped == null) return url;
         return 'data:' + (readMime?mimeType:'') + (b64encoded?';base64':'') + ',' + (b64encoded?btoa(dynamicWrapped):encodeURIComponent(dynamicWrapped));
     }

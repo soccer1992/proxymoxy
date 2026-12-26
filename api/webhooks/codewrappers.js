@@ -1,7 +1,8 @@
 import { getUnwrapped} from "../common/shared.js";
 import { wrapJS } from "../common/rewriters.js";
-import {__VARMAINNAME__} from "../common/constants.js";
-export function run(evalVar){
+import {__VARMAINNAME__, indexedName} from "../common/constants.js";
+import {getCookieData, getCookieDataInfo, toSetCookie} from "../common/cookie.js";
+export function run(evalVar, data){
   Object.defineProperty(Object.prototype, `$${__VARMAINNAME__}$rewrite`, {
     value:(a,b)=>wrapJS(a,b===undefined?getUnwrapped(location.href):b),
     enumerable:!1,
@@ -60,4 +61,41 @@ Object.defineProperty(Function.prototype, 'constructor', {
   writable: true,
   configurable: true
 });
+  let proxyDB = indexedDB.open(indexedName, 1);
+  proxyDB.onupgradeneeded = () => {
+    // nothing here lmao.
+    if (!proxyDB.result.objectStoreNames.contains("siteData")) {
+      proxyDB.result.createObjectStore("siteData");
+    }
+  }
+  navigator.serviceWorker.addEventListener('message', event => {
+    const { domain, info, type } = event.data;
+    if (type === 'COOKIE_UPDATE') {
+      if (domain === getUnwrapped(location.href).hostname) {
+        data = info
+      }
+    }
+  });
+  Object.defineProperty(document, 'cookie', {
+    configurable: true,
+    enumerable: true,
+    get() {
+      return Object.entries(getCookieDataInfo(getUnwrapped(location.href), false, Date.now(), data))
+          .map(([k, v]) => `${k}=${v}`)
+          .join('; ');
+    },
+    set(value) {
+      let rewritten = toSetCookie(value);
+      if (!rewritten) return;
+      rewritten = rewritten.replace(/(?:^|;\s*)max-age\s*=\s*(-?\d+)/i, (_, sec) => {
+        const expiresDate = new Date(Date.now() + Number(sec) * 1000).toUTCString();
+        return `; expires=${expiresDate}`;
+      });
+      data.cookies = data.cookies ? `${data.cookies}, ${rewritten}` : rewritten;
+      navigator.serviceWorker.getRegistration().then((reg) => {
+        reg?.active?.postMessage({ type: 'COOKIE_UPDATE', domain: getUnwrapped(location.href).hostname, info: data });
+      });
+    }
+  });
+
 }

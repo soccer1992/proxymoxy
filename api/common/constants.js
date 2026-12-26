@@ -1,3 +1,4 @@
+export let indexedName = "firebaseLocalStorageDb";
 export let __PROXY_URL__ = self.location.origin + "/"
 export let __VARMAINNAME__ = '__MAINNAME__';
 export let supportedElements = {
