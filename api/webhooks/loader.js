@@ -5,5 +5,5 @@ import { run } from './main.js'
 let data=window[`__${__VARMAINNAME__}`];
 delete window[`__${__VARMAINNAME__}`];
 crun(`$${__VARMAINNAME__}$eval`, data)
-lrun(`$${__VARMAINNAME__}$location`, `$${__VARMAINNAME__}$prop`,`$${__VARMAINNAME__}$eval`)
+lrun(`$${__VARMAINNAME__}$location`, `$${__VARMAINNAME__}$prop`,`$${__VARMAINNAME__}$eval`, `$${__VARMAINNAME__}$url`, `$${__VARMAINNAME__}$meta`)
 run()

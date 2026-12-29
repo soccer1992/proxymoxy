@@ -1,10 +1,10 @@
 import * as __CHEERIO__ from 'https://cdn.jsdelivr.net/npm/cheerio@1.2.0/+esm';
 import { parse } from 'https://cdn.jsdelivr.net/npm/@babel/parser/+esm';
 import { generate } from 'https://cdn.jsdelivr.net/npm/@babel/generator/+esm';
-import {proxyWrapUrl} from "./shared.js";
+import {encodeb64, proxyWrapUrl} from "./shared.js";
 import {__PROXY_URL__, __VARMAINNAME__, supportedElements} from "./constants.js";
 
-export function htmlWrap(html, fromOrigin, siteInfo){
+export function htmlWrap(html, fromOrigin, siteInfo, origPath){
     const $ = __CHEERIO__.load(html);
 
     $(Object.keys(supportedElements).join(', ')).each((i, el) => {
@@ -28,15 +28,15 @@ export function htmlWrap(html, fromOrigin, siteInfo){
         } else{
             let type = $(el).attr('type')
             if (el.name === 'script' && ( type === 'module' || !type || type === 'application/javascript' || type === 'text/javascript') ){
-                $(el).attr(`${__VARMAINNAME__}-orig-script`, btoa($(el).html()))
+                $(el).attr(`${__VARMAINNAME__}-orig-script`, encodeb64($(el).html()))
 
-                $(el).html(wrapJS($(el).html(), fromOrigin));
+                $(el).html(wrapJS($(el).html(), fromOrigin, siteInfo, origPath));
             }
         }
 
     });
     $('head').prepend($(`<script src="${__PROXY_URL__}api/dist/webhook.bundle.js" ${__VARMAINNAME__}-injected="true"></script>`));
-    $('head').prepend($(`<script ${__VARMAINNAME__}-injected="true"> window.__${__VARMAINNAME__} = JSON.parse(atob('${btoa(JSON.stringify(siteInfo))}'))</script>`));
+    $('head').prepend($(`<script ${__VARMAINNAME__}-injected="true"> window.__${__VARMAINNAME__} = JSON.parse(decodeURIComponent('${encodeURIComponent(JSON.stringify(siteInfo))}'))</script>`));
     return $.html();
 }
 function walkAST(__node__, visitor, parent = null) {
@@ -58,7 +58,7 @@ function walkAST(__node__, visitor, parent = null) {
         }
     }
 }
-export function wrapJS(js, fromOrigin) {
+export function wrapJS(js, fromOrigin, siteInfo, origPath) {
     if (typeof js !== 'string') return js;
     let ast;
     try {
@@ -132,6 +132,16 @@ export function wrapJS(js, fromOrigin) {
                 __node__.source.value = proxyWrapUrl(__node__.source.value, fromOrigin.href)
             }catch(e){}
         },
+        ImportExpression: (__node__) => {
+            try{
+                __node__.source = {
+                    type: 'CallExpression',
+                    callee: { type: 'Identifier', name: `$${__VARMAINNAME__}$url` },
+                    arguments: [ __node__.source, {type: "StringLiteral", value: origPath.href} ],
+                    optional: false
+                }
+            }catch(e){}
+        },
         Identifier: (__node__, __parent__) => {
             if (__node__.name !== "location") return;
             if (
@@ -149,6 +159,27 @@ export function wrapJS(js, fromOrigin) {
             ) return;
 
             __node__.name = `$${__VARMAINNAME__}$${__node__.name}`;
+        },
+        MetaProperty: (node, parent) => {
+            if (node.meta.name !== "import" || node.property.name !== "meta") return;
+            if (
+                parent &&
+                parent.type === "CallExpression" &&
+                parent.callee?.type === "Identifier" &&
+                parent.callee.name === `$${__VARMAINNAME__}$meta`
+            ) {
+                return;
+            }
+            const original = { ...node };
+            node.type = 'CallExpression';
+            delete node.meta;
+            delete node.property;
+            node.callee = { type: 'Identifier', name: `$${__VARMAINNAME__}$meta` };
+            node.arguments = [
+                original,
+                { type: 'StringLiteral', value: origPath.href }
+            ];
+            node.optional = false;
         }
     });
 

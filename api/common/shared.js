@@ -23,7 +23,7 @@ export function proxyWrapUrl(url, fromOrigin){
         let b64encoded = urlData.includes(';base64');
         let restOfData=urlData.substring(urlData.indexOf(",")+1);
         if (b64encoded) restOfData = atob(restOfData);
-        let dynamicWrapped = dynamicWrap(mimeType, restOfData, fromOrigin, null);
+        let dynamicWrapped = dynamicWrap(mimeType, restOfData, fromOrigin, null, new URL(url));
         if (dynamicWrapped == null) return url;
         return 'data:' + (readMime?mimeType:'') + (b64encoded?';base64':'') + ',' + (b64encoded?btoa(dynamicWrapped):encodeURIComponent(dynamicWrapped));
     }
@@ -45,6 +45,17 @@ export function getUnwrapped(url){
         return new URL(url);
     }
 
+}
+export function encodeb64(str) {
+    const bytes = new TextEncoder().encode(str);
+    const binString = Array.from(bytes, (byte) => String.fromCodePoint(byte)).join("");
+    return btoa(binString);
+}
+
+export function decodeb64(base64) {
+    const binString = atob(base64);
+    const bytes = Uint8Array.from(binString, (m) => m.codePointAt(0));
+    return new TextDecoder().decode(bytes);
 }
 
 

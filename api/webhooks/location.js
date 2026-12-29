@@ -1,6 +1,6 @@
 import {proxyWrapUrl, getUnwrapped} from '../common/shared.js';
 
-function run(locationVar, propertyVar, evalVar){
+function run(locationVar, propertyVar, evalVar, urlWrapVar, metaVar){
 
 
     let originalWindow = window;
@@ -90,7 +90,15 @@ function run(locationVar, propertyVar, evalVar){
             }
         });
     }
-
+    if (!Object.hasOwn(window, urlWrapVar)) Object.defineProperty(window,urlWrapVar, {
+        value: function(rawURL, basedURL){
+            let url = String(rawURL);
+            return proxyWrapUrl(url, basedURL || locationProxy.origin) // i mean might as well
+        },
+        enumerable: false,
+        configurable: false,
+        writable: false
+    });
     if (!Object.hasOwn(Object.prototype, locationVar)) Object.defineProperty(Object.prototype,locationVar, {
         get() {
             if (this === originalWindow){
@@ -144,6 +152,19 @@ function run(locationVar, propertyVar, evalVar){
     })
     let originalFetch = originalWindow.fetch;
     let originalXHROpen = XMLHttpRequest.prototype.open;
+    let metaMap = new WeakMap();
+
+    Object.defineProperty(window, metaVar, {
+        writable: false,
+        enumerable: true,
+        configurable: false,
+        value: function(meta, url) {
+            if (metaMap.has(meta)) return meta;
+            meta.url = url;
+            metaMap.set(meta, true);
+            return meta;
+        }
+    });
 
     originalWindow.fetch = new Proxy(originalWindow.fetch, {
         async apply(target, thisArg, args){

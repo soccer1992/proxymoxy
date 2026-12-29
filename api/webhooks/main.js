@@ -52,7 +52,7 @@ function run() {
                             if (__node__.nodeName.toLowerCase() === "script"){
                                 let type = __node__.getAttribute('type')
                                 if (__node__.getAttribute('src') == null &&  ( type === 'module' || type === '' || type === 'application/javascript' || type === 'text/javascript') ){
-                                    __node__.textContent = wrapJS(__node__.textContent, getUnwrapped(location.href));
+                                    __node__.textContent = wrapJS(__node__.textContent, getUnwrapped(location.href), null, getUnwrapped(location.href));
                                     continue;
                                 }
                             }

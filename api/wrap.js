@@ -7,15 +7,15 @@ function shouldWrap(url){
     return !(url.pathname.startsWith('/pub/') || url.pathname.startsWith('/api/') || url.pathname==='/favicon.ico' || url.pathname === '/');
 
 }
-function dynamicWrap(contentType, resp, reqURL, siteInfo){
+function dynamicWrap(contentType, resp, reqURL, siteInfo, requestURL){
     if (contentType.includes('text/html') || contentType.includes('javascript')) {
 
         // TODO: Hook up your Cheerio (HTML) or Babel (JS) parsing here!
         if (contentType.startsWith("text/html")){
-            return htmlWrap(resp, reqURL, siteInfo);
+            return htmlWrap(resp, reqURL, siteInfo, requestURL);
 
         } else if (contentType.includes("javascript")){
-            return wrapJS(resp, reqURL, siteInfo);
+            return wrapJS(resp, reqURL, siteInfo, requestURL);
 
         }
     }
@@ -42,7 +42,6 @@ async function  __wrap__(response_async, __request__, db) {
             let value = header[1];
             if (key.toLowerCase() === 'set-cookie'){
                 let correctString = toSetCookie(value);
-                console.log(siteInfo, correctString);
                 siteInfo.cookies += ', ' + correctString;
                 await writeCookieData(reqURL, db, siteInfo)
             } else {
@@ -76,7 +75,7 @@ async function  __wrap__(response_async, __request__, db) {
     const buffer = await response.arrayBuffer();
         let resp = new TextDecoder().decode(buffer);
         let contentType = response.headers.get('content-type') || '';
-        let dynamicWrapped = dynamicWrap(contentType, resp, reqURL, siteInfo);
+        let dynamicWrapped = dynamicWrap(contentType, resp, reqURL, siteInfo, reqURL);
         if (dynamicWrapped == null) return new Response(buffer, response); // remake so response.text is no longer read
         return new Response(dynamicWrapped, response);
 }

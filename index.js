@@ -35,7 +35,15 @@ const renameVars = [
     "fromOrigin",
     "attrName",
     "visitor",
-    "__node__"
+    "__node__",
+    "rewrittenHeaders",
+    "cookieJSON",
+    "unwrapped",
+    "proxyDB",
+    "writeCookieData",
+    "initPromise",
+    "ensureInit",
+    "createClient"
 ]
 async function findJsFiles(dir = './') {
     return (await readdir(dir, { recursive: true })).filter(file =>

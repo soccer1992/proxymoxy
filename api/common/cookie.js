@@ -88,12 +88,50 @@ export async function writeCookieData(unwrapped, db, newCookieData) {
         existingRaw?.target?.result ??
         existingRaw?.result ??
         existingRaw ??
-        { localStorage: {}, sessionStorage: {}, cookies: "" };
+        { cookies: "" };
 
     const nextRecord =
         typeof newCookieData === "string"
             ? { ...existing, cookies: newCookieData }
             : { ...existing, ...newCookieData };
+
+    const nowMs = Date.now();
+
+    if (typeof nextRecord.cookies === "string") {
+        const bestByName = new Map(); // name -> { rawCookie, expired }
+
+        for (const rawCookie of safeSplitCookies(nextRecord.cookies)) {
+            const parts = splitCookieString(rawCookie, ";")
+                .map((p) => p.trim())
+                .filter(Boolean);
+
+            if (!parts.length) continue;
+
+            const eq = parts[0].indexOf("=");
+            if (eq <= 0) continue;
+
+            const name = parts[0].slice(0, eq).trim();
+
+            let expires = null;
+            let maxAge = null;
+
+            for (const attr of parts.slice(1)) {
+                const i = attr.indexOf("=");
+                const key = (i === -1 ? attr : attr.slice(0, i)).trim().toLowerCase();
+                const val = i === -1 ? "" : attr.slice(i + 1).trim();
+
+                if (key === "expires") expires = val;
+                else if (key === "max-age") maxAge = val;
+            }
+
+            bestByName.set(name, { rawCookie, expired: isExpired(expires, maxAge, nowMs) });
+        }
+
+        nextRecord.cookies = [...bestByName.values()]
+            .filter(({ expired }) => !expired)
+            .map(({ rawCookie }) => rawCookie)
+            .join(", ");
+    }
 
     await returnOnSuccess(store.put(nextRecord, unwrapped.hostname));
     return nextRecord;
@@ -107,7 +145,7 @@ export async function getCookieData(unwrapped, db, acceptHttpOnly = false, nowMs
         rawResult?.target?.result ??
         rawResult?.result ??
         rawResult ??
-        { localStorage: {}, sessionStorage: {}, cookies: "" };
+        { cookies: "" };
     return getCookieDataInfo(unwrapped, acceptHttpOnly, nowMs, siteInfo);
 }
 function safeSplitCookies(str) {

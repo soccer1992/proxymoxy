@@ -11,7 +11,7 @@ self.addEventListener('install', (event) => {
 });
 function createClient() {
     return new EpoxyClient({
-        wisp: "ws://127.0.0.1:6001/",
+        wisp: "ws://127.0.0.1:6001",
     });
 }
 
