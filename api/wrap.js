@@ -1,6 +1,6 @@
 import {htmlWrap, wrapJS} from "./common/rewriters.js";
 import {getUnwrapped, proxyWrapUrl, returnOnSuccess} from "./common/shared.js";
-import {getCookieData, toSetCookie, writeCookieData} from "./common/cookie.js";
+import {toSetCookie, writeCookieData} from "./common/cookie.js";
 
 function shouldWrap(url){
     // expected to have the correct origin, since how else would this service worker be called?
@@ -60,10 +60,10 @@ async function  __wrap__(response_async, __request__, db) {
         if (response.status >= 300 && response.status < 400) {
             const locHeader = newHeaders['location'];
             if (locHeader) {
-                newHeaders['location'] = proxyWrapUrl(locHeader, new URL(__request__.url));
+                newHeaders['location'] = proxyWrapUrl(locHeader, reqURL);
             }
         }
-        response = new Response(response.body, {
+        response = new Response([101,204,205,304].includes(response.status)?null:response.body, {
             headers: newHeaders,
             status: response.status,
             statusText: response.statusText
@@ -71,7 +71,9 @@ async function  __wrap__(response_async, __request__, db) {
     }
 
     if (response.status === 0) return response;
-
+    if ([101, 204, 205, 304].includes(response.status)) {
+        return new Response(null, response);
+    }
     const buffer = await response.arrayBuffer();
         let resp = new TextDecoder().decode(buffer);
         let contentType = response.headers.get('content-type') || '';

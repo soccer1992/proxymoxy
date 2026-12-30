@@ -75,7 +75,7 @@ function reverseGet(map, value){for(let [a,b]of map)if(b===value)return a
     return null;}
 
 app.all('/*targetUrl', async (req, res) => {
-    console.log(req.originalUrl)
+    console.log(`${req.method} ${req.originalUrl} - ${req.get("cf-connecting-ip") || req.ip} (${req.get("user-agent") || "-"})`);
     const rawIp = req.ip || '';
     if (rawIp === '') {
         res.status(403).end();
