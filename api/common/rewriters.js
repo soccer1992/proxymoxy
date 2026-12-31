@@ -2,8 +2,12 @@ import * as __CHEERIO__ from 'https://cdn.jsdelivr.net/npm/cheerio@1.2.0/+esm';
 import { parse } from 'https://cdn.jsdelivr.net/npm/@babel/parser/+esm';
 import { generate } from 'https://cdn.jsdelivr.net/npm/@babel/generator/+esm';
 import {encodeb64, proxyWrapUrl} from "./shared.js";
-import {__PROXY_URL__, __VARMAINNAME__, supportedElements} from "./constants.js";
-
+import {__VARMAINNAME__, supportedElements} from "./constants.js";
+import {
+    parse as parseCss,
+    walk as walkCss,
+    generate as generateCss
+} from 'https://cdn.jsdelivr.net/npm/css-tree@2.3.1/+esm';
 export function htmlWrap(html, fromOrigin, siteInfo, origPath){
     const $ = __CHEERIO__.load(html);
 
@@ -35,7 +39,7 @@ export function htmlWrap(html, fromOrigin, siteInfo, origPath){
         }
 
     });
-    $('head').prepend($(`<script src="${__PROXY_URL__}api/dist/webhook.bundle.js" ${__VARMAINNAME__}-injected="true"></script>`));
+    $('head').prepend($(`<script src="${location.origin}/api/dist/webhook.bundle.js" ${__VARMAINNAME__}-injected="true"></script>`));
     $('head').prepend($(`<script ${__VARMAINNAME__}-injected="true"> window.__${__VARMAINNAME__} = JSON.parse(decodeURIComponent('${encodeURIComponent(JSON.stringify(siteInfo))}'))</script>`));
     return $.html();
 }
@@ -185,4 +189,28 @@ export function wrapJS(js, fromOrigin, siteInfo, origPath) {
 
     return generate(ast).code;
 }
+export function wrapCSS(css, fromOrigin, siteInfo, origPath){
+    const parsed = parseCss(css);
+    walkCss(parsed, {
+        enter(node){
+            if (node.type === 'Url') {
+                const raw = node.value.trim();
+                if (raw && !/^(blob:|#)/i.test(raw)) {
+                    node.value = proxyWrapUrl(raw, fromOrigin.href);
+                }
+            }
 
+            // 2. Rewrite bare @import "style.css" strings (without url())
+            if (node.type === 'Atrule' && node.name.toLowerCase() === 'import' && node.prelude) {
+                const firstChild = node.prelude.children.first;
+                if (firstChild && firstChild.type === 'String') {
+                    const raw = firstChild.value.trim();
+                    if (raw && !/^(blob:|#)/i.test(raw)) {
+                        firstChild.value = proxyWrapUrl(raw, fromOrigin.href);
+                    }
+                }
+            }
+        }
+    })
+    return generateCss(parsed);
+}

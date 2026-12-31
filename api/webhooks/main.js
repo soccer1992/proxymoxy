@@ -12,9 +12,9 @@ function run() {
         if (!eleNode.getAttribute(attrType)) return;
         let attrOut = new URL(eleNode.getAttribute(attrType),  getUnwrapped(location.href));
         if (attrOut.origin === new URL(__PROXY_URL__).origin) return
-        eleNode.setAttribute(__VARMAINNAME__ + '-orig-' + attrType, attrOut);
-        console.log(proxyWrapUrl(attrOut.toString(), getUnwrapped(location.href)))
-        eleNode.setAttribute(attrType, proxyWrapUrl(attrOut.toString(), getUnwrapped(location.href)));
+        eleNode.setAttribute(__VARMAINNAME__ + '-orig-' + attrType, eleNode.getAttribute(attrType));
+        console.log(proxyWrapUrl(eleNode.getAttribute(attrType), getUnwrapped(location.href)))
+        eleNode.setAttribute(attrType, proxyWrapUrl(eleNode.getAttribute(attrType), getUnwrapped(location.href)));
     }
     document.querySelectorAll("*").forEach(a => wrap(a.tagName.toLowerCase(), a));
 
@@ -24,20 +24,30 @@ function run() {
                 if (mutation.type === "attributes"){
                     const changedElement = mutation.target;
                     const attrName = mutation.attributeName;
-                    if ( attrName === "integrity" &&
-                        changedElement.tagName === 'SCRIPT' ||
+
+                    if (
+                        attrName === "integrity" &&
                         (
-                            changedElement.tagName === 'LINK' &&
-                            ['modulepreload', 'preload', 'stylesheet'].includes(
-                                changedElement.getAttribute('rel')
+                            changedElement.tagName === "SCRIPT" ||
+                            (
+                                changedElement.tagName === "LINK" &&
+                                ["modulepreload", "preload", "stylesheet"].includes(
+                                    changedElement.getAttribute("rel")
+                                )
                             )
                         )
                     ) {
-                        changedElement.removeAttribute('integrity');
+                        changedElement.removeAttribute("integrity");
                         continue;
                     }
-                    if (changedElement.tagName === 'META' && attrName==='http-equiv' && changedElement.getAttribute(attrName)==='content-security-policy'){
-                        changedElement.removeAttribute(attrName);
+
+                    if (
+                        changedElement.tagName === "META" &&
+                        attrName === "http-equiv" &&
+                        changedElement.getAttribute("http-equiv")?.toLowerCase() === "content-security-policy"
+                    ) {
+                        changedElement.removeAttribute("http-equiv");
+                        continue;
                     }
 
 
@@ -56,6 +66,7 @@ function run() {
                                     continue;
                                 }
                             }
+                            //console.log(__node__, __node__.getAttribute('src'), __node__.getAttribute("href"))
                             // handle element
                             wrap(__node__.nodeName.toLowerCase(), __node__)
                         }
@@ -68,7 +79,7 @@ function run() {
             childList: true,
             subtree: true,
             attributes: true,
-            attributeFilter: ["src", "href"],
+            attributeFilter: ["src", "href", "integrity", "http-equiv"],
             attributeOldValue: true
         });
     })();

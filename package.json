@@ -7,7 +7,7 @@
     "dev": "node index.js",
     "cloudflare": "node cloudflare_router.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "deno bundle --format=iife --output=api/dist/webhook.bundle.js api/webhooks/loader.js && deno bundle --format=iife --output=api/dist/sw.js api/sw.js"
+    "build": "deno bundle --format=iife --output=api/dist/webhook.bundle.js api/webhooks/loader.js && deno bundle --format=iife --output=api/dist/sw.js api/sw.js && deno bundle --format=iife --output=api/dist/framenav.js pub/framenav.js"
   },
   "keywords": [],
   "author": "",

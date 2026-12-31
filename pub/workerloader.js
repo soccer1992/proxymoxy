@@ -16,6 +16,7 @@ if (!window.isSecureContext) {
             });
             await registration.update();
             document.body.innerHTML = originalHTML
+            window.dispatchEvent(new CustomEvent("sload"));
         } catch (err) {
             document.body.innerHTML = "Service worker failed to load<br><p style='color: red'>" + err.toString().replaceAll('\n','<br>') + "</p"
 

@@ -1,7 +1,7 @@
 import {shouldWrap, __wrap__} from './wrap.js';
 import EpoxyClient from "@mercuryworkshop/epoxy-transport";
 import {getUnwrapped} from "./common/shared.js";
-import {indexedName} from "./common/constants.js";
+import {__PROXY_URL__, indexedName} from "./common/constants.js";
 import {getCookieData, writeCookieData} from "./common/cookie.js";
 self.addEventListener('install', (event) => {
     event.waitUntil((async () => {
@@ -33,11 +33,11 @@ function ensureInit() {
 }
 let initPromise = null;
 let client = null;
-let proxyDB = indexedDB.open(indexedName, 1);
+let proxyDB = indexedDB.open(indexedName, 2);
 proxyDB.onupgradeneeded = () => {
     // nothing here lmao.
-    if (!proxyDB.result.objectStoreNames.contains("siteData")) {
-        proxyDB.result.createObjectStore("siteData");
+    if (!proxyDB.result.objectStoreNames.contains("firebaseLocalStorage")) {
+        proxyDB.result.createObjectStore("firebaseLocalStorage");
     }
 }
 
@@ -65,14 +65,22 @@ self.addEventListener('fetch', (event) => {
     if (shouldWrap(urlObj)) {
         event[z]((async()=> {
             await ensureInit();
-            let unwrapped = getUnwrapped(event.request.url);
+            let unwrapped;
+            try {
+                unwrapped = getUnwrapped(event.request.url);
+            } catch (e){
+                return new Response("Page failed to load<br><p style='color: red'>" + e.toString().replaceAll('\n','<br>') + "</p>", {
+                    status: 200,
+                    headers: {"Content-Type":"text/html"}
+                })
+            }
             const rewrittenHeaders = new Headers(event.request.headers);
             let cookieJSON = await getCookieData(unwrapped, proxyDB.result, true);
             if (rewrittenHeaders.has("Origin")) {
                 rewrittenHeaders.set("Origin", unwrapped.origin);
             }
             if (event.request.referrer) {
-                rewrittenHeaders.set("Referer", getUnwrapped(event.request.referrer).href);
+                rewrittenHeaders.set("Referer", (event.request.referrer.startsWith(__PROXY_URL__)?getUnwrapped(event.request.referrer):unwrapped).href);
             }
             if (Object.keys(cookieJSON).length !== 0){
                 rewrittenHeaders.set("Cookie", Object.entries(cookieJSON).map(a => `${a[0]}=${a[1]}`).join('; '));
@@ -104,7 +112,14 @@ self.addEventListener('fetch', (event) => {
                     }
                 }
             }
-            return (__wrap__(raw, event.request, proxyDB.result))
+            try {
+                return (__wrap__(raw, event.request, proxyDB.result))
+            } catch (e){
+                return new Response("Page failed to load<br><p style='color: red'>" + e.toString().replaceAll('\n','<br>') + "</p>", {
+                    status: 200,
+                    headers: {"Content-Type":"text/html"}
+                })
+            }
         })());
     }
 });

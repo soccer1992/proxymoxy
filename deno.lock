@@ -23,6 +23,7 @@
     "https://cdn.jsdelivr.net/npm/cheerio-select@2.1.0/+esm": "be25da6540443f7045e60ea7c5c616eec99e99aca36fd6db8519ed264f9c4a0b",
     "https://cdn.jsdelivr.net/npm/cheerio@1.2.0/+esm": "d334ef9476dc1852989860f09842c5e75f1622e2763df9c6931308efbc81f6e9",
     "https://cdn.jsdelivr.net/npm/css-select@5.1.0/+esm": "340ec0cfb76dd525c595601ecb976aeef76ee5e51786be0ce3c9962717faac7c",
+    "https://cdn.jsdelivr.net/npm/css-tree@2.3.1/+esm": "2b557a384085b1e8ebcb98bbbf91648b979cd6d14a924e1241e32b352c984047",
     "https://cdn.jsdelivr.net/npm/css-what@6.1.0/+esm": "ad4d418d498e63614d18a3a5401cc1af2e63fbef3960880d44ffb02ddafd33ab",
     "https://cdn.jsdelivr.net/npm/dom-serializer@2.0.0/+esm": "cd35c51cc765d43d1899b7b0c879bcddb0dab370aec92109710065012c82da9f",
     "https://cdn.jsdelivr.net/npm/domelementtype@2.3.0/+esm": "1e217c2118100faeea60e582f730c9b24bd8a9a39137901bc3c0e85b8dbc4316",
@@ -41,7 +42,8 @@
     "https://cdn.jsdelivr.net/npm/nth-check@2.0.1/+esm": "eb4c29e70e52b5fc68e1982bb7b98ce7f9adfd44885adac1b79edae8ce4c330e",
     "https://cdn.jsdelivr.net/npm/parse5-htmlparser2-tree-adapter@7.1.0/+esm": "651a002b01068a5ba82c4c74278b4d788b40c8fed591b324a5bc66fa2cbb388b",
     "https://cdn.jsdelivr.net/npm/parse5@7.1.2/+esm": "0211da3b4fdf5b852ec4272a6c54cecdb9df7544173f1d26e04a883607f80f49",
-    "https://cdn.jsdelivr.net/npm/parse5@7.3.0/+esm": "b58a78809ef25609c44fc63a78e083bfd96d747e3267a8254f56b96c603089b5"
+    "https://cdn.jsdelivr.net/npm/parse5@7.3.0/+esm": "b58a78809ef25609c44fc63a78e083bfd96d747e3267a8254f56b96c603089b5",
+    "https://cdn.jsdelivr.net/npm/source-map-js@1.0.2/lib/source-map-generator.js/+esm": "e95cedc9212c75244e5a82c65203950da2af9f825feb1bf5214b65306b874dea"
   },
   "workspace": {
     "packageJson": {

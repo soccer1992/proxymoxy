@@ -61,13 +61,6 @@ Object.defineProperty(Function.prototype, 'constructor', {
   writable: true,
   configurable: true
 });
-  let proxyDB = indexedDB.open(indexedName, 1);
-  proxyDB.onupgradeneeded = () => {
-    // nothing here lmao.
-    if (!proxyDB.result.objectStoreNames.contains("siteData")) {
-      proxyDB.result.createObjectStore("siteData");
-    }
-  }
   navigator.serviceWorker.addEventListener('message', event => {
     const { domain, info, type } = event.data;
     if (type === 'COOKIE_UPDATE') {

@@ -139,6 +139,10 @@ app.all('/*targetUrl', async (req, res) => {
         return res.status(400).send('Missing target URL');
     }
     res.setHeader("Access-Control-Allow-Origin", "*");
+    if (targetUrl === 'robots.txt'){
+        return res.status(200).send(`User-agent: *
+Allow: /`)
+    }
     if (targetUrl.startsWith('pub') || targetUrl.startsWith('api') || targetUrl === 'favicon.ico'){
         let cf_mask = true;
         if (USE_CF_MASK && (req.cookies.cf_clear!==TOKEN)){
@@ -188,7 +192,7 @@ app.all('/*targetUrl', async (req, res) => {
         });// {__MAINNAME__}
         return;
     }
-    return res.status(200).send("yup, proxies working, if you've gotten here during normal browsing, report this to the developers");
+    return res.status(200).send("Error on path " + targetUrl + ":<br>if you've gotten here during normal browsing, report this to the developers. <br>The main causes of these are:<br>Service Worker not loaded<br>The WISP server is down<br>The URL you typed could be invalid (type a full URL, not just example.com)");
 });
 
 app.listen(PORT, () => {

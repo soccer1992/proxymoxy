@@ -40,11 +40,16 @@ function run(locationVar, propertyVar, evalVar, urlWrapVar, metaVar){
         if (descriptor.set){
             desc.set = new Proxy(descriptor.set, {
                 apply(target, thisArg, argArray) {
-                    fakeLocation[p] = argArray[0];
                     if (p === 'hash'){
+                        fakeLocation[p] = argArray[0];
                         // special case where you should never modify .href
                         originalLocation[p] = fakeLocation[p]
+                    } else if (p === 'href'){
+                        let resolved = new URL(String(argArray[0]), fakeLocation.href)
+                        fakeLocation.href = resolved.href; // why. why. why. why. why.
+                        originalLocation.href = proxyWrapUrl(fakeLocation.href, fakeLocation.origin);
                     } else {
+                        fakeLocation[p] = argArray[0];
                         originalLocation.href = proxyWrapUrl(fakeLocation.href, fakeLocation.origin);
                     }
                 }
@@ -168,7 +173,7 @@ function run(locationVar, propertyVar, evalVar, urlWrapVar, metaVar){
 
     originalWindow.fetch = new Proxy(originalWindow.fetch, {
         async apply(target, thisArg, args){
-            args[0] = proxyWrapUrl(args[0], locationProxy.href);
+            args[0] = proxyWrapUrl(String(args[0]), locationProxy.href);
             return Reflect.apply(target, thisArg, args);
         }
     })

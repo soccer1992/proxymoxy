@@ -29,9 +29,9 @@ export function proxyWrapUrl(url, fromOrigin){
     }
     if (new URL(__PROXY_URL__).origin===new URL(url,fromOrigin).origin) {
         // its using smth like auto added /'es
-        return __PROXY_URL__ + encodeURIComponent(new URL(new URL(url).pathname, fromOrigin).href);
+        return __PROXY_URL__ + encodeURL(new URL(new URL(url).pathname, fromOrigin).href);
     }
-    return __PROXY_URL__ + encodeURIComponent(new URL(url, fromOrigin).href);
+    return __PROXY_URL__ + encodeURL(new URL(url, fromOrigin).href);
     //if (url.startsWith('/')) {
     //    return `${PROXY_URL}${fromOrigin}${url}`;
     //} else {
@@ -40,11 +40,26 @@ export function proxyWrapUrl(url, fromOrigin){
 }
 export function getUnwrapped(url){
     try{
-        return new URL(decodeURIComponent(new URL(url).pathname.substring(1)));
-    } catch {
+        return new URL(
+            decodeURL(
+                new URL(url).pathname.substring(
+                    new URL(__PROXY_URL__).pathname.length
+                )
+            )
+        );
+    } catch (e){
         return new URL(url);
     }
 
+}
+
+// yes these were stolen from UV
+export function encodeURL(url) {
+    return encodeURIComponent(url);
+}
+
+export function decodeURL(url) {
+    return decodeURIComponent(url)
 }
 export function encodeb64(str) {
     const bytes = new TextEncoder().encode(str);

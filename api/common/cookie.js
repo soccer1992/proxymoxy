@@ -1,5 +1,3 @@
-import {dynamicWrap} from "../wrap.js";
-import {__PROXY_URL__} from "./constants.js";
 import {returnOnSuccess} from "./shared.js";
 
 const WKDAY_RE = /\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s*$/i;
@@ -80,8 +78,8 @@ function isExpired(expiresAttr, maxAgeAttr, nowMs) {
 }
 
 export async function writeCookieData(unwrapped, db, newCookieData) {
-    const tx = db.transaction("siteData", "readwrite");
-    const store = tx.objectStore("siteData");
+    const tx = db.transaction("firebaseLocalStorage", "readwrite");
+    const store = tx.objectStore("firebaseLocalStorage");
 
     const existingRaw = await returnOnSuccess(store.get(unwrapped.hostname));
     const existing =
@@ -137,8 +135,8 @@ export async function writeCookieData(unwrapped, db, newCookieData) {
     return nextRecord;
 }
 export async function getCookieData(unwrapped, db, acceptHttpOnly = false, nowMs = Date.now()){
-    const tx = db.transaction("siteData", "readonly");
-    const store = tx.objectStore("siteData");
+    const tx = db.transaction("firebaseLocalStorage", "readonly");
+    const store = tx.objectStore("firebaseLocalStorage");
     const rawResult = await returnOnSuccess(store.get(unwrapped.hostname));
 
     const siteInfo =
