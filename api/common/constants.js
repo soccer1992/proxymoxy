@@ -18,3 +18,4 @@ export let supportedElements = {
     "meta": "/",
     "form": "action"
 }
+export let workerURL = "/api/dist/sw.js"

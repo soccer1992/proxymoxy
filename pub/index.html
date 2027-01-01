@@ -6,12 +6,13 @@
 </head>
 <body>
 <h1>ubunu (__ISOBFUSCATED__)</h1>
-<input placeholder="URL here" id="url">
-<button onclick="nav(document.getElementById('url').value)">Go</button>
+<div style="display: flex; width: 100%;">
+    <input placeholder="URL here" id="url" style="flex: 1; min-width: 0;">
+    <button onclick="nav(document.getElementById('url').value)">Go</button>
+</div>
 <iframe id="frame" src="/WAIT_BRO" width="100%" height="100%">
 </iframe>
-<script src="workerloader.js"></script>
-<script src="../api/dist/framenav.js">
+<script src="/api/dist/framenav.js">
 </script>
 </body>
 </html>

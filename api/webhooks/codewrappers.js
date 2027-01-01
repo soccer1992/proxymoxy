@@ -1,6 +1,6 @@
 import { getUnwrapped} from "../common/shared.js";
 import { wrapJS } from "../common/rewriters.js";
-import {__VARMAINNAME__, indexedName} from "../common/constants.js";
+import {__VARMAINNAME__, indexedName, workerURL} from "../common/constants.js";
 import {getCookieData, getCookieDataInfo, toSetCookie} from "../common/cookie.js";
 export function run(evalVar, data){
   Object.defineProperty(Object.prototype, `$${__VARMAINNAME__}$rewrite`, {
@@ -93,5 +93,6 @@ Object.defineProperty(Function.prototype, 'constructor', {
       });
     }
   });
+  if (navigator.serviceWorker?.controller?.scriptURL === new URL(workerURL, location).href) delete Navigator.prototype.serviceWorker;
 
 }

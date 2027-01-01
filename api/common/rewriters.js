@@ -1,7 +1,7 @@
 import * as __CHEERIO__ from 'https://cdn.jsdelivr.net/npm/cheerio@1.2.0/+esm';
 import { parse } from 'https://cdn.jsdelivr.net/npm/@babel/parser/+esm';
 import { generate } from 'https://cdn.jsdelivr.net/npm/@babel/generator/+esm';
-import {encodeb64, proxyWrapUrl} from "./shared.js";
+import {encodeb64, parseMetaRefresh, proxyWrapUrl} from "./shared.js";
 import {__VARMAINNAME__, supportedElements} from "./constants.js";
 import {
     parse as parseCss,
@@ -35,6 +35,17 @@ export function htmlWrap(html, fromOrigin, siteInfo, origPath){
                 $(el).attr(`${__VARMAINNAME__}-orig-script`, encodeb64($(el).html()))
 
                 $(el).html(wrapJS($(el).html(), fromOrigin, siteInfo, origPath));
+            }
+            if (el.name === 'meta' && $(el).attr('http-equiv')==='refresh'){
+                const content = $(el).attr('content');
+                const parsed = parseMetaRefresh(content);
+                if (parsed && parsed.url !== null) {
+                    const rawUrl = parsed.url === '' ? '.' : parsed.url;
+                    const rewrittenUrl = proxyWrapUrl(rawUrl, fromOrigin);
+                    $(el).attr(`${__VARMAINNAME__}-orig-content`, content);
+                    $(el).attr('content', `${parsed.delay}; url=${rewrittenUrl}`);
+
+                }
             }
         }
 

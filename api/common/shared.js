@@ -72,5 +72,66 @@ export function decodeb64(base64) {
     const bytes = Uint8Array.from(binString, (m) => m.codePointAt(0));
     return new TextDecoder().decode(bytes);
 }
+export function parseMetaRefresh(content) {
+    if (typeof content !== 'string') return null;
+
+    let i = 0;
+    const len = content.length;
+
+    // 1. Skip leading ASCII whitespace
+    while (i < len && /[\t\n\f\r ]/.test(content[i])) {
+        i++;
+    }
+
+    // 2. Read integer digits for the delay
+    const timeStart = i;
+    while (i < len && content[i] >= '0' && content[i] <= '9') {
+        i++;
+    }
+
+    // Invalid if no digits were found
+    if (i === timeStart) return null;
+    const delay = parseInt(content.slice(timeStart, i), 10);
+
+    // 3. Skip characters until the first delimiter (';', ',', or whitespace)
+    while (i < len && !/[;,\t\n\f\r ]/.test(content[i])) {
+        i++;
+    }
+
+    // If we hit the end of the string, it's a self-reload with no URL
+    if (i >= len) {
+        return { delay, url: null };
+    }
+
+    // Skip the delimiter and any whitespace/delimiters immediately following it
+    while (i < len && /[;,\t\n\f\r ]/.test(content[i])) {
+        i++;
+    }
+
+    if (i >= len) {
+        return { delay, url: null };
+    }
+
+    let url = content.slice(i);
+
+    // 4. Case-insensitively strip leading `url=` (and optional whitespace around it)
+    if (/^url\s*=/i.test(url)) {
+        url = url.replace(/^url\s*=\s*/i, '');
+    }
+
+    // 5. Trim trailing whitespace
+    url = url.replace(/[\t\n\f\r ]+$/, '');
+
+    // 6. Strip matching single or double quotes
+    if (
+        (url.startsWith('"') && url.endsWith('"')) ||
+        (url.startsWith("'") && url.endsWith("'"))
+    ) {
+        url = url.slice(1, -1);
+    }
+
+    return { delay, url };
+}
+
 
 
